@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "f003mm"
-version = "0.1.5"
+version = "0.1.6"
 requires-python = ">=3.11"
 dependencies = [
   "pydantic-ai==2.80.0",
@@ -27,4 +27,4 @@ where = ["src"]
 include = ["f003mm*", "tui*"]
 
 [tool.setuptools.package-data]
-"f003mm.worlds" = ["**/*.world"]
+"f003mm.worlds" = ["**/*.world", "**/*.py"]
