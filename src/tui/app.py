@@ -56,6 +56,7 @@ from f003mm.utilities.providers import (
 )
 from f003mm.utilities.paths import setup_storage
 from f003mm.utilities.settings import load_settings, onboarding_complete, save_settings
+from f003mm.utilities import updates as update_utilities
 from f003mm.utilities.updates import UpdateInfo, check_for_update, installed_version
 
 VERSION = installed_version()
@@ -1516,14 +1517,14 @@ def main(argv: list[str] | None = None) -> None:
     if command.check_updates:
         info = check_for_update(force=True)
         if info is None:
-            print("No update available, or the GitHub repository is not configured.")
+            print(update_utilities.LAST_UPDATE_ERROR or "No update available.")
         else:
             print(f"Update available: {info.current} -> {info.latest}\n{info.url}")
         return
     if command.update:
         info = check_for_update(force=True)
         if info is None:
-            print("No update available, or the GitHub repository is not configured.")
+            print(update_utilities.LAST_UPDATE_ERROR or "No update available.")
             return
         print(f"Update available: {info.current} -> {info.latest}")
         answer = input("Install it now? [y/N] ").strip().lower()

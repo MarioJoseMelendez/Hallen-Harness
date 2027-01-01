@@ -49,6 +49,10 @@ Sessions are stored under the user's data directory, not in the repository:
 Provider keys are stored with the operating-system credential store when
 available. The TUI also supports provider and model configuration in Settings.
 
+Release checks use the configured GitHub repository. For a private repository,
+set `HALLEN_GITHUB_TOKEN` in the local environment or an uncommitted `.env`
+file; the token is only sent to GitHub and is never committed.
+
 ## Run
 
 ```text

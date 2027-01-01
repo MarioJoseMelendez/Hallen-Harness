@@ -11,7 +11,7 @@ import tomllib
 from dataclasses import dataclass
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
@@ -23,6 +23,7 @@ GITHUB_REPOSITORY_URL = "https://github.com/MarioJoseMelendez/Hallen-Harness"
 PACKAGE_NAME = "f003mm"
 CACHE_FILE = DATA_ROOT / "update-check.json"
 CHECK_INTERVAL_SECONDS = 24 * 60 * 60
+LAST_UPDATE_ERROR = ""
 
 
 @dataclass(frozen=True)
@@ -60,10 +61,31 @@ def _version_tuple(value: str) -> tuple[int, ...]:
     return tuple(int(number) for number in numbers) or (0,)
 
 
-def _repo_url() -> str:
+def _dotenv_value(name: str) -> str:
     import os
 
-    return os.environ.get("HALLEN_GITHUB_REPO", GITHUB_REPOSITORY_URL).strip()
+    direct = os.environ.get(name, "").strip()
+    if direct:
+        return direct
+    candidates = [Path.cwd() / ".env"]
+    candidates.extend(parent / ".env" for parent in Path(__file__).resolve().parents)
+    for path in candidates:
+        try:
+            for raw in path.read_text(encoding="utf-8").splitlines():
+                line = raw.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                key, value = line.split("=", 1)
+                if key.strip() != name:
+                    continue
+                return value.strip().strip('"').strip("'")
+        except OSError:
+            continue
+    return ""
+
+
+def _repo_url() -> str:
+    return (_dotenv_value("HALLEN_GITHUB_REPO") or GITHUB_REPOSITORY_URL).strip()
 
 
 def _api_url(repository_url: str) -> str:
@@ -84,8 +106,11 @@ def _read_cache() -> dict:
 
 
 def check_for_update(*, force: bool = False) -> UpdateInfo | None:
+    global LAST_UPDATE_ERROR
+    LAST_UPDATE_ERROR = ""
     repository_url = _repo_url()
     if not repository_url:
+        LAST_UPDATE_ERROR = "GitHub repository is not configured."
         return None
     cache = _read_cache()
     if not force and time.time() - float(cache.get("checked_at", 0)) < CHECK_INTERVAL_SECONDS:
@@ -94,14 +119,27 @@ def check_for_update(*, force: bool = False) -> UpdateInfo | None:
             return UpdateInfo(installed_version(), latest, str(cache.get("url", repository_url)))
         return None
 
-    request = Request(
-        _api_url(repository_url),
-        headers={"Accept": "application/vnd.github+json", "User-Agent": "Hallen"},
-    )
+    try:
+        api_url = _api_url(repository_url)
+    except ValueError as error:
+        LAST_UPDATE_ERROR = str(error)
+        return None
+    headers = {"Accept": "application/vnd.github+json", "User-Agent": "Hallen"}
+    token = _dotenv_value("HALLEN_GITHUB_TOKEN") or _dotenv_value("GITHUB_TOKEN") or _dotenv_value("GH_TOKEN")
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    request = Request(api_url, headers=headers)
     try:
         with urlopen(request, timeout=4) as response:
             payload = json.loads(response.read().decode("utf-8"))
-    except (OSError, URLError, ValueError):
+    except HTTPError as error:
+        if error.code in (401, 403, 404):
+            LAST_UPDATE_ERROR = "GitHub repository is inaccessible; configure HALLEN_GITHUB_TOKEN for a private repository."
+        else:
+            LAST_UPDATE_ERROR = f"GitHub update check failed ({error.code})."
+        return None
+    except (OSError, URLError, ValueError) as error:
+        LAST_UPDATE_ERROR = f"GitHub update check failed: {error}"
         return None
     latest = str(payload.get("tag_name", "")).lstrip("v")
     release_url = str(payload.get("html_url", repository_url))
