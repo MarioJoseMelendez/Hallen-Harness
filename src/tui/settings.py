@@ -11,6 +11,11 @@ DEFAULT_MODE = "default"
 TASKS_MODE = "tasks"
 
 
+def runner_for_mode(mode: str, default_runner, tasks_runner):
+    """Return exactly one execution loop for the persisted mode."""
+    return tasks_runner if mode == TASKS_MODE else default_runner
+
+
 def load_mode() -> str:
     try:
         value = json.loads(SETTINGS_FILE.read_text(encoding="utf-8")).get("mode", DEFAULT_MODE)

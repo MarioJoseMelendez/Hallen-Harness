@@ -37,7 +37,7 @@ from .sessions import (
     list_sessions,
     session_display_names,
 )
-from .settings import DEFAULT_MODE, TASKS_MODE, load_mode, save_mode
+from .settings import DEFAULT_MODE, TASKS_MODE, load_mode, runner_for_mode, save_mode
 from .texture import (
     Canvas,
     card_wash,
@@ -1340,12 +1340,13 @@ class ChatScreen(Screen):
             from f003mm.loop_default import run_default
             from f003mm.utilities.conversation import save_work_context
 
-            runner = run_default if load_mode() == DEFAULT_MODE else run_tasks
+            mode = load_mode()
             runner_kwargs = {
                 "on_retry": on_retry,
                 "on_context": lambda context: save_work_context(self.session.workspace, context),
             }
-            if runner is run_tasks:
+            runner = runner_for_mode(mode, run_default, run_tasks)
+            if mode == TASKS_MODE:
                 runner_kwargs["on_subtask"] = on_subtask
 
             async def execute_task():
@@ -1558,14 +1559,16 @@ def main(argv: list[str] | None = None) -> None:
         prefix = "\n".join(f"[attached file: attached/{file}]" for file in attached)
         outgoing = f"{prefix}\n\n{prompt}" if prefix else prompt
         app = HallenApp()
-        from f003mm.loop import run
+        from f003mm.loop import run as run_tasks
+        from f003mm.loop_default import run_default
         from f003mm.utilities.conversation import add_message, save_work_context
 
         add_message(session.workspace, "user", outgoing)
         async def execute_init():
             app.prepare_session(session)
             agent = app.load_agent(session)
-            return await run(
+            runner = runner_for_mode(load_mode(), run_default, run_tasks)
+            return await runner(
                 agent,
                 outgoing,
                 session.id,
