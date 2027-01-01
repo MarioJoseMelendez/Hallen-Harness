@@ -1,0 +1,59 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Hallen · TUI previews</title>
+<style>
+  :root { color-scheme: dark; }
+  body {
+    margin: 0; padding: 40px 24px 56px; background: #080707; color: #f3eadf;
+    font: 14px/1.5 "Fira Code", ui-monospace, monospace;
+  }
+  main { max-width: 1240px; margin: 0 auto; }
+  h1 { font-size: 20px; font-weight: 600; color: #ff80aa; margin: 0 0 6px; letter-spacing: .2px; }
+  .lede { color: #9a9088; margin: 0 0 34px; max-width: 760px; }
+  figure { margin: 0 0 46px; }
+  .shot {
+    display: block; width: 100%; border-radius: 10px;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, .55);
+  }
+  figcaption { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 12px 2px 0; }
+  .num { color: #b3164d; font-weight: 700; }
+  .name { color: #f3eadf; font-weight: 600; }
+  .what { color: #9a9088; flex: 1 1 260px; }
+  .meta { margin-left: auto; color: #5e5550; white-space: nowrap; }
+  a { color: #e4b4c4; text-decoration: none; border-bottom: 1px solid #b3164d55; }
+  a:hover { color: #ff80aa; border-bottom-color: #ff80aa; }
+</style></head>
+<body><main>
+  <h1>Hallen · TUI previews</h1>
+  <p class="lede">Captured from the running Textual app at 100×30, framed as a macOS window.
+  Each file loops; click the title to open the raw GIF.</p>
+
+  <figure>
+    <img class="shot" src="hallen-startup.gif" alt="Hallen starting: pink clouds clear to reveal the lockup and the menu">
+    <figcaption>
+      <span class="num">01</span>
+      <span class="name"><a href="hallen-startup.gif">Startup</a></span>
+      <span class="what">— clouds clear, the lockup arrives, the menu opens</span>
+      <span class="meta">2.8 s · 860 KB</span>
+    </figcaption>
+  </figure>
+
+  <figure>
+    <img class="shot" src="hallen-sessions.gif" alt="Hallen sessions: session cards, selecting one, and opening it">
+    <figcaption>
+      <span class="num">02</span>
+      <span class="name"><a href="hallen-sessions.gif">Sessions</a></span>
+      <span class="what">— pick a card, open the session, land in its chat</span>
+      <span class="meta">3.6 s · 485 KB</span>
+    </figcaption>
+  </figure>
+
+  <figure>
+    <img class="shot" src="hallen-prompt.gif" alt="Hallen chat: typing a prompt, sending it, thinking, then the answer">
+    <figcaption>
+      <span class="num">03</span>
+      <span class="name"><a href="hallen-prompt.gif">Prompt</a></span>
+      <span class="what">— type, send, thinking, answer</span>
+      <span class="meta">6.4 s · 511 KB</span>
+    </figcaption>
+  </figure>
+</main></body></html>

@@ -1,0 +1,7 @@
+pydantic-ai==2.80.0
+httpx==0.29.0
+openpyxl==3.1.5
+formualizer==0.15.0
+pyyaml==6.0.4
+keyring
+platformdirs

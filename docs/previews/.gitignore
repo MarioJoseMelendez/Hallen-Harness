@@ -1,0 +1,7 @@
+# Throwaway pages and crops used while rasterising the SVGs.
+raster*.html
+crop_*.png
+test*.html
+test_*.png
+frame.html
+img_*.html

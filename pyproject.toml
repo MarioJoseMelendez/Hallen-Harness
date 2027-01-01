@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "f003mm"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+  "pydantic-ai==2.80.0",
+  "textual==8.2.8",
+  "openpyxl",
+  "formualizer",
+  "keyring",
+  "platformdirs",
+]
+
+[project.optional-dependencies]
+benchmark = ["pandas", "scikit-learn", "pyyaml", "python-dotenv"]
+
+[project.scripts]
+hallen = "tui.app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["f003mm*", "tui*"]

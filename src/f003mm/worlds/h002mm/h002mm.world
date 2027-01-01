@@ -1,0 +1,56 @@
+name = "h002mm"
+description = "Data Science World"
+
+[[worldTools]]
+name = "readSheets"
+handler = "worldTools.excelTools:readSheets"
+type = "read"
+description = "List the sheets of a workbook and their used range."
+
+[[worldTools]]
+name = "readCell"
+handler = "worldTools.excelTools:readCell"
+type = "read"
+description = "Read one recalculated cell, e.g. Sheet!B2."
+
+[[worldTools]]
+name = "readRange"
+handler = "worldTools.excelTools:readRange"
+type = "read"
+description = "Read a recalculated range as rows of values."
+
+[[worldTools]]
+name = "readFormula"
+handler = "worldTools.excelTools:readFormula"
+type = "read"
+description = "Read what one cell holds: a formula as text, a literal as itself, or None."
+
+[[worldTools]]
+name = "readErrors"
+handler = "worldTools.excelTools:readErrors"
+type = "read"
+description = "List the cells whose formula fails, stopping after limit hits."
+
+[[worldTools]]
+name = "writeCell"
+handler = "worldTools.excelTools:writeCell"
+type = "write"
+description = "Write one cell; a value starting with = is stored as a formula."
+
+[[worldTools]]
+name = "writeRange"
+handler = "worldTools.excelTools:writeRange"
+type = "write"
+description = "Write the same value into every cell of a range."
+
+[[worldTools]]
+name = "clearRange"
+handler = "worldTools.excelTools:clearRange"
+type = "write"
+description = "Empty a range."
+
+[[worldSpecialists]]
+name = "harnessCode"
+handler = "agent:rootAgent"
+type = "execute"
+description = "Delegate one coding task to this specialist. Input: one self-contained task with the relevant paths/files and the expected outcome. It analyzes the codebase, edits existing files only with its line editor, runs commands and tests, and fixes failures until the tests pass. Returns: plain-text evidence — the changes made and the final test results; if it cannot make the tests pass, it returns what it tried and the failing output instead of saying it succeeded."

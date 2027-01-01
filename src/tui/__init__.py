@@ -1,0 +1,1 @@
+"""Hallen TUI: menu, session creation, and chat."""

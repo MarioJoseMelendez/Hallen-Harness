@@ -1,0 +1,7 @@
+.env
+.adk/
+.venv/
+__pycache__/
+*.egg-info/
+src/f003mm/work/
+*.db
