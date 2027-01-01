@@ -50,7 +50,7 @@ Provider keys are stored with the operating-system credential store when
 available. The TUI also supports provider and model configuration in Settings.
 
 Release settings are available in the TUI under Settings: the GitHub repository,
-private-release token, Tavily key, and OpenAlex email are saved locally (secrets
+Tavily key, and OpenAlex email are saved locally (secrets
 use the operating system credential store). Legacy environment variables and a
 source-checkout `.env` remain supported, but are disabled by default. Use
 `--env true` explicitly when a command should read them:

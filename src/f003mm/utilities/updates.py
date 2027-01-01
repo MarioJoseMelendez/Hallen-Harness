@@ -74,6 +74,15 @@ def _repo_url() -> str:
     ).strip()
 
 
+def _github_token() -> str:
+    """Read update credentials only from environment files or variables."""
+    return (
+        environment_value("HALLEN_GITHUB_TOKEN")
+        or environment_value("GITHUB_TOKEN")
+        or environment_value("GH_TOKEN")
+    )
+
+
 def _api_url(repository_url: str) -> str:
     parsed = urlparse(repository_url)
     if parsed.netloc != "github.com":
@@ -111,13 +120,7 @@ def check_for_update(*, force: bool = False) -> UpdateInfo | None:
         LAST_UPDATE_ERROR = str(error)
         return None
     headers = {"Accept": "application/vnd.github+json", "User-Agent": "Hallen"}
-    token = configured_value(
-        "github_token",
-        "HALLEN_GITHUB_TOKEN",
-        "GITHUB_TOKEN",
-        "GH_TOKEN",
-        secret=True,
-    )
+    token = _github_token()
     if token:
         headers["Authorization"] = f"Bearer {token}"
     request = Request(api_url, headers=headers)

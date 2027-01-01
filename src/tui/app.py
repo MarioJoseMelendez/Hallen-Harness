@@ -400,13 +400,6 @@ class SettingsScreen(Screen):
             "HALLEN_GITHUB_REPO",
             default=update_utilities.GITHUB_REPOSITORY_URL,
         )
-        github_token = configured_value(
-            "github_token",
-            "HALLEN_GITHUB_TOKEN",
-            "GITHUB_TOKEN",
-            "GH_TOKEN",
-            secret=True,
-        )
         tavily_key = configured_value("tavily_api_key", "TAVILY_API_KEY", secret=True)
         openalex_mailto = configured_value("openalex_mailto", "OPENALEX_MAILTO")
         with Vertical(id="settings-box"):
@@ -454,10 +447,6 @@ class SettingsScreen(Screen):
             yield Static("Updates", classes="settings-section")
             yield Static("GitHub repository", classes="settings-field-label")
             yield Input(value=github_repo, placeholder="https://github.com/owner/repository", id="settings-github-repo")
-            yield Static("GitHub token", classes="settings-field-label")
-            with Horizontal(classes="secret-field"):
-                yield Input(value=github_token, placeholder="optional for private releases", password=True, id="settings-github-token")
-                yield Button("◉", id="settings-github-token-eye", classes="secret-eye settings-secret-eye", tooltip="Show GitHub token")
             yield Static("Research tools", classes="settings-section")
             yield Static("Tavily API key", classes="settings-field-label")
             with Horizontal(classes="secret-field"):
@@ -544,7 +533,6 @@ class SettingsScreen(Screen):
     def _toggle_settings_api_key(self, event: Button.Pressed) -> None:
         field_ids = {
             "settings-api-key-eye": "#settings-api-key",
-            "settings-github-token-eye": "#settings-github-token",
             "settings-tavily-key-eye": "#settings-tavily-key",
         }
         field = self.query_one(field_ids[event.button.id], Input)
@@ -558,10 +546,9 @@ class SettingsScreen(Screen):
         preferences["github_repo"] = self.query_one("#settings-github-repo", Input).value.strip()
         preferences["openalex_mailto"] = self.query_one("#settings-openalex-mailto", Input).value.strip()
         save_settings(preferences)
-        save_secure_setting("github_token", self.query_one("#settings-github-token", Input).value)
         save_secure_setting("tavily_api_key", self.query_one("#settings-tavily-key", Input).value)
 
-    @on(Input.Submitted, "#settings-github-repo, #settings-github-token, #settings-tavily-key, #settings-openalex-mailto")
+    @on(Input.Submitted, "#settings-github-repo, #settings-tavily-key, #settings-openalex-mailto")
     def _integration_submitted(self, event: Input.Submitted) -> None:
         try:
             self._save_integration_settings()
@@ -569,7 +556,7 @@ class SettingsScreen(Screen):
         except (OSError, RuntimeError, ValueError) as exc:
             self.app.notify(f"Settings could not be saved:\n{exc}", severity="error", timeout=4)
 
-    @on(Input.Blurred, "#settings-github-repo, #settings-github-token, #settings-tavily-key, #settings-openalex-mailto")
+    @on(Input.Blurred, "#settings-github-repo, #settings-tavily-key, #settings-openalex-mailto")
     def _integration_blurred(self, event: Input.Blurred) -> None:
         try:
             self._save_integration_settings()
