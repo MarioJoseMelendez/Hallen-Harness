@@ -49,9 +49,20 @@ Sessions are stored under the user's data directory, not in the repository:
 Provider keys are stored with the operating-system credential store when
 available. The TUI also supports provider and model configuration in Settings.
 
-Release checks use the configured GitHub repository. For a private repository,
-set `HALLEN_GITHUB_TOKEN` in the local environment or an uncommitted `.env`
-file; the token is only sent to GitHub and is never committed.
+Release settings are available in the TUI under Settings: the GitHub repository,
+private-release token, Tavily key, and OpenAlex email are saved locally (secrets
+use the operating system credential store). Legacy environment variables and a
+source-checkout `.env` remain supported, but are disabled by default. Use
+`--env true` explicitly when a command should read them:
+
+```text
+hallen --env true --check-updates
+hallen --env true --update
+hallen --env true run
+```
+
+Without `--env true`, Settings is the source of truth and the token is never
+stored in the repository.
 
 ## Run
 

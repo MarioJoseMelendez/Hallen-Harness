@@ -16,6 +16,7 @@ from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
 from f003mm.utilities.paths import DATA_ROOT
+from f003mm.utilities.settings import configured_value, environment_value
 
 # Set this to the public repository URL. It can also be supplied at runtime
 # with HALLEN_GITHUB_REPO without changing the source.
@@ -62,30 +63,15 @@ def _version_tuple(value: str) -> tuple[int, ...]:
 
 
 def _dotenv_value(name: str) -> str:
-    import os
-
-    direct = os.environ.get(name, "").strip()
-    if direct:
-        return direct
-    candidates = [Path.cwd() / ".env"]
-    candidates.extend(parent / ".env" for parent in Path(__file__).resolve().parents)
-    for path in candidates:
-        try:
-            for raw in path.read_text(encoding="utf-8").splitlines():
-                line = raw.strip()
-                if not line or line.startswith("#") or "=" not in line:
-                    continue
-                key, value = line.split("=", 1)
-                if key.strip() != name:
-                    continue
-                return value.strip().strip('"').strip("'")
-        except OSError:
-            continue
-    return ""
+    return environment_value(name)
 
 
 def _repo_url() -> str:
-    return (_dotenv_value("HALLEN_GITHUB_REPO") or GITHUB_REPOSITORY_URL).strip()
+    return configured_value(
+        "github_repo",
+        "HALLEN_GITHUB_REPO",
+        default=GITHUB_REPOSITORY_URL,
+    ).strip()
 
 
 def _api_url(repository_url: str) -> str:
@@ -125,7 +111,13 @@ def check_for_update(*, force: bool = False) -> UpdateInfo | None:
         LAST_UPDATE_ERROR = str(error)
         return None
     headers = {"Accept": "application/vnd.github+json", "User-Agent": "Hallen"}
-    token = _dotenv_value("HALLEN_GITHUB_TOKEN") or _dotenv_value("GITHUB_TOKEN") or _dotenv_value("GH_TOKEN")
+    token = configured_value(
+        "github_token",
+        "HALLEN_GITHUB_TOKEN",
+        "GITHUB_TOKEN",
+        "GH_TOKEN",
+        secret=True,
+    )
     if token:
         headers["Authorization"] = f"Bearer {token}"
     request = Request(api_url, headers=headers)

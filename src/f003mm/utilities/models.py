@@ -6,6 +6,8 @@ import os
 
 import httpx2
 
+from f003mm.utilities.settings import environment_enabled
+
 SDK_TIMEOUT_SECONDS = 120
 TASKS_TIMEOUT_SECONDS = 300
 TASKS_TIMEOUT_SECONDS = 300
@@ -39,8 +41,8 @@ def model_from_name(name: str, *, base_url: str | None = None, api_key: str | No
         client = AsyncOpenAI(
             # Let the agent be constructed so a session can open without a key.
             # The request will return the provider's auth error when the user sends.
-            api_key=api_key or os.environ.get("OPENAI_API_KEY") or "missing-api-key",
-            base_url=base_url or os.environ.get("OPENAI_BASE_URL"),
+            api_key=api_key or (os.environ.get("OPENAI_API_KEY") if environment_enabled() else None) or "missing-api-key",
+            base_url=base_url or (os.environ.get("OPENAI_BASE_URL") if environment_enabled() else None),
             timeout=SDK_TIMEOUT_SECONDS,
             max_retries=0,
             http_client=http_client,
@@ -52,8 +54,8 @@ def model_from_name(name: str, *, base_url: str | None = None, api_key: str | No
         from pydantic_ai.providers.openai import OpenAIProvider
 
         client = AsyncOpenAI(
-            api_key=api_key or os.environ.get("OPENAI_API_KEY") or "missing-api-key",
-            base_url=base_url or os.environ.get("OPENAI_BASE_URL"),
+            api_key=api_key or (os.environ.get("OPENAI_API_KEY") if environment_enabled() else None) or "missing-api-key",
+            base_url=base_url or (os.environ.get("OPENAI_BASE_URL") if environment_enabled() else None),
             timeout=SDK_TIMEOUT_SECONDS,
             max_retries=0,
             http_client=http_client,
@@ -65,7 +67,7 @@ def model_from_name(name: str, *, base_url: str | None = None, api_key: str | No
         from pydantic_ai.providers.anthropic import AnthropicProvider
 
         client = AsyncAnthropic(
-            api_key=api_key or os.environ.get("ANTHROPIC_API_KEY") or "missing-api-key",
+            api_key=api_key or (os.environ.get("ANTHROPIC_API_KEY") if environment_enabled() else None) or "missing-api-key",
             timeout=SDK_TIMEOUT_SECONDS,
             max_retries=0,
             http_client=http_client,
@@ -79,7 +81,7 @@ def model_from_name(name: str, *, base_url: str | None = None, api_key: str | No
         return GoogleModel(
             model_name,
             provider=GoogleProvider(
-                api_key=api_key or os.environ.get("GOOGLE_API_KEY") or "missing-api-key",
+                api_key=api_key or (os.environ.get("GOOGLE_API_KEY") if environment_enabled() else None) or "missing-api-key",
                 http_client=http_client,
                 retry_options=HttpRetryOptions(attempts=1),
             ),
@@ -89,7 +91,7 @@ def model_from_name(name: str, *, base_url: str | None = None, api_key: str | No
 
 def model_from_environment(variable: str = "HALLEN_MODEL", name_override: str | None = None):
     """Return the configured Hallen model with the SDK timeout applied."""
-    name = name_override or os.environ.get(variable, os.environ.get("HALLEN_MODEL", "google:gemini-3.5-flash"))
+    name = name_override or os.environ.get(variable, "") or os.environ.get("HALLEN_MODEL", "google:gemini-3.5-flash")
     api_key = os.environ.get(f"{variable}_API_KEY")
     if not api_key:
         fallback_variable = (
@@ -115,8 +117,20 @@ def model_from_environment(variable: str = "HALLEN_MODEL", name_override: str | 
 
 def model_from_provider(provider, name_override: str | None = None):
     """Build an OpenAI-compatible model from a saved ProviderConfig."""
+    api_key = (
+        provider.api_key
+        or (os.environ.get("HALLEN_MODEL_API_KEY") if environment_enabled() else None)
+        or (os.environ.get("HALLEN_SPECIALIST_MODEL_API_KEY") if environment_enabled() else None)
+        or None
+    )
+    base_url = (
+        provider.base_url
+        or (os.environ.get("HALLEN_MODEL_BASE_URL") if environment_enabled() else None)
+        or (os.environ.get("HALLEN_SPECIALIST_MODEL_BASE_URL") if environment_enabled() else None)
+        or None
+    )
     return model_from_name(
         f"{provider.protocol}:{name_override or provider.model}",
-        base_url=provider.base_url,
-        api_key=provider.api_key or None,
+        base_url=base_url,
+        api_key=api_key,
     )

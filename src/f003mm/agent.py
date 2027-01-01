@@ -142,6 +142,37 @@ def create_root_agent(provider=None, model_name: str | None = None):
     Keeping this as a factory is important: the TUI can use a different model
     for each session without relying on import-time environment state.
     """
+    if provider is not None:
+        selected_model = model_name or provider.model
+        qualified_model = f"{provider.protocol}:{selected_model}"
+        os.environ["HALLEN_MODEL"] = qualified_model
+        if provider.api_key:
+            os.environ["HALLEN_MODEL_API_KEY"] = provider.api_key
+        else:
+            os.environ.pop("HALLEN_MODEL_API_KEY", None)
+        if provider.base_url:
+            os.environ["HALLEN_MODEL_BASE_URL"] = provider.base_url
+        else:
+            os.environ.pop("HALLEN_MODEL_BASE_URL", None)
+
+        # The specialist follows the selected root provider by default.  A
+        # separately configured specialist MODEL still wins.  Key/base URL
+        # values alone do not make a separate specialist configuration: they
+        # must not leave an old Gemini value behind when the root provider
+        # changes between sessions.
+        env_enabled = os.environ.get("HALLEN_USE_ENV", "false").strip().lower() in {"1", "true", "yes", "on"}
+        specialist_model_is_explicit = env_enabled and bool(os.environ.get("HALLEN_SPECIALIST_MODEL"))
+        if not specialist_model_is_explicit:
+            os.environ["HALLEN_SPECIALIST_MODEL"] = qualified_model
+            if provider.api_key:
+                os.environ["HALLEN_SPECIALIST_MODEL_API_KEY"] = provider.api_key
+            else:
+                os.environ.pop("HALLEN_SPECIALIST_MODEL_API_KEY", None)
+            if provider.base_url:
+                os.environ["HALLEN_SPECIALIST_MODEL_BASE_URL"] = provider.base_url
+            else:
+                os.environ.pop("HALLEN_SPECIALIST_MODEL_BASE_URL", None)
+
     model = model_from_provider(provider, model_name) if provider is not None else model_from_environment(name_override=model_name)
     return Agent(
         model=model,

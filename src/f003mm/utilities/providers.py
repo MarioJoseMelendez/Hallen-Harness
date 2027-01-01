@@ -278,6 +278,20 @@ def _delete_secret(provider_id: str) -> None:
         pass
 
 
+def save_secure_value(name: str, value: str) -> None:
+    """Store a non-provider secret in the same OS credential store."""
+    credential_id = f"setting:{name}"
+    if value.strip():
+        _write_secret(credential_id, value.strip())
+    else:
+        _delete_secret(credential_id)
+
+
+def read_secure_value(name: str) -> str:
+    """Read a non-provider secret without exposing its storage backend."""
+    return _read_secret(f"setting:{name}")
+
+
 def provider_by_id(provider_id: str | None) -> ProviderConfig | None:
     if not provider_id or provider_id == DEFAULT_PROVIDER_ID:
         return None

@@ -55,7 +55,13 @@ from f003mm.utilities.providers import (
     save_provider_api_key,
 )
 from f003mm.utilities.paths import setup_storage
-from f003mm.utilities.settings import load_settings, onboarding_complete, save_settings
+from f003mm.utilities.settings import (
+    configured_value,
+    load_settings,
+    onboarding_complete,
+    save_secure_setting,
+    save_settings,
+)
 from f003mm.utilities import updates as update_utilities
 from f003mm.utilities.updates import UpdateInfo, check_for_update, installed_version
 
@@ -389,6 +395,20 @@ class SettingsScreen(Screen):
         thinking_value = preferences.get("thinking")
         if thinking_value not in {value for _, value in thinking_choices}:
             thinking_value = thinking_choices[0][1]
+        github_repo = configured_value(
+            "github_repo",
+            "HALLEN_GITHUB_REPO",
+            default=update_utilities.GITHUB_REPOSITORY_URL,
+        )
+        github_token = configured_value(
+            "github_token",
+            "HALLEN_GITHUB_TOKEN",
+            "GITHUB_TOKEN",
+            "GH_TOKEN",
+            secret=True,
+        )
+        tavily_key = configured_value("tavily_api_key", "TAVILY_API_KEY", secret=True)
+        openalex_mailto = configured_value("openalex_mailto", "OPENALEX_MAILTO")
         with Vertical(id="settings-box"):
             yield Static(
                 gradient_text("Settings", [theme.ROSE, theme.ROSE_SOFT, theme.PAPER], bold=True),
@@ -411,14 +431,14 @@ class SettingsScreen(Screen):
                 id="settings-provider",
             )
             yield Static("API key", id="settings-api-key-label")
-            with Horizontal(classes="secret-field"):
+            with Horizontal(id="settings-api-key-field", classes="secret-field"):
                 yield Input(
                     value=api_key,
                     placeholder="API key (optional)",
                     password=True,
                     id="settings-api-key",
                 )
-                yield Button("◉", id="settings-api-key-eye", classes="secret-eye", tooltip="Show API key")
+                yield Button("◉", id="settings-api-key-eye", classes="secret-eye settings-secret-eye", tooltip="Show API key")
             yield Static("Model", id="settings-model-field-label")
             yield Input(
                 value=str(model_value),
@@ -431,6 +451,20 @@ class SettingsScreen(Screen):
                 value=thinking_value,
                 id="settings-thinking",
             )
+            yield Static("Updates", classes="settings-section")
+            yield Static("GitHub repository", classes="settings-field-label")
+            yield Input(value=github_repo, placeholder="https://github.com/owner/repository", id="settings-github-repo")
+            yield Static("GitHub token", classes="settings-field-label")
+            with Horizontal(classes="secret-field"):
+                yield Input(value=github_token, placeholder="optional for private releases", password=True, id="settings-github-token")
+                yield Button("◉", id="settings-github-token-eye", classes="secret-eye settings-secret-eye", tooltip="Show GitHub token")
+            yield Static("Research tools", classes="settings-section")
+            yield Static("Tavily API key", classes="settings-field-label")
+            with Horizontal(classes="secret-field"):
+                yield Input(value=tavily_key, placeholder="optional web search key", password=True, id="settings-tavily-key")
+                yield Button("◉", id="settings-tavily-key-eye", classes="secret-eye settings-secret-eye", tooltip="Show Tavily API key")
+            yield Static("OpenAlex email", classes="settings-field-label")
+            yield Input(value=openalex_mailto, placeholder="optional polite-pool email", id="settings-openalex-mailto")
             yield Static("Settings save automatically   esc back", id="settings-foot")
             yield Button("Version", id="settings-version", classes="settings-version")
 
@@ -477,7 +511,7 @@ class SettingsScreen(Screen):
         selector.set_options(provider_options() + [("New provider…", NEW_PROVIDER_ID)])
         selector.value = provider.id
 
-    @on(Click, ".secret-field")
+    @on(Click, "#settings-api-key-field")
     def _secret_field_clicked(self, event: Click) -> None:
         self.query_one("#settings-api-key", Input).focus()
 
@@ -506,13 +540,41 @@ class SettingsScreen(Screen):
         except (OSError, RuntimeError, ValueError) as exc:
             self.app.notify(f"API key could not be saved:\n{exc}", severity="error", timeout=4)
 
-    @on(Button.Pressed, "#settings-api-key-eye")
+    @on(Button.Pressed, ".settings-secret-eye")
     def _toggle_settings_api_key(self, event: Button.Pressed) -> None:
-        field = self.query_one("#settings-api-key", Input)
+        field_ids = {
+            "settings-api-key-eye": "#settings-api-key",
+            "settings-github-token-eye": "#settings-github-token",
+            "settings-tavily-key-eye": "#settings-tavily-key",
+        }
+        field = self.query_one(field_ids[event.button.id], Input)
         field.password = not field.password
         event.button.label = "◉" if field.password else "◌"
         event.button.tooltip = "Show API key" if field.password else "Hide API key"
         field.focus()
+
+    def _save_integration_settings(self) -> None:
+        preferences = load_settings()
+        preferences["github_repo"] = self.query_one("#settings-github-repo", Input).value.strip()
+        preferences["openalex_mailto"] = self.query_one("#settings-openalex-mailto", Input).value.strip()
+        save_settings(preferences)
+        save_secure_setting("github_token", self.query_one("#settings-github-token", Input).value)
+        save_secure_setting("tavily_api_key", self.query_one("#settings-tavily-key", Input).value)
+
+    @on(Input.Submitted, "#settings-github-repo, #settings-github-token, #settings-tavily-key, #settings-openalex-mailto")
+    def _integration_submitted(self, event: Input.Submitted) -> None:
+        try:
+            self._save_integration_settings()
+            self.app.notify("Settings saved", timeout=2)
+        except (OSError, RuntimeError, ValueError) as exc:
+            self.app.notify(f"Settings could not be saved:\n{exc}", severity="error", timeout=4)
+
+    @on(Input.Blurred, "#settings-github-repo, #settings-github-token, #settings-tavily-key, #settings-openalex-mailto")
+    def _integration_blurred(self, event: Input.Blurred) -> None:
+        try:
+            self._save_integration_settings()
+        except (OSError, RuntimeError, ValueError) as exc:
+            self.app.notify(f"Settings could not be saved:\n{exc}", severity="error", timeout=4)
 
     def _refresh_thinking(self, provider_type: str, model: str) -> None:
         thinking = self.query_one("#settings-thinking", Select)
@@ -1496,11 +1558,14 @@ class HallenApp(App):
 def main(argv: list[str] | None = None) -> None:
     args = sys.argv[1:] if argv is None else argv
     if args in ([], ["run"]):
+        os.environ["HALLEN_USE_ENV"] = "false"
         HallenApp().run()
         return
 
     parser = argparse.ArgumentParser(prog="hallen")
+    parser.add_argument("mode", nargs="?", choices=("run",), help=argparse.SUPPRESS)
     parser.add_argument("--version", action="version", version=f"Hallen {VERSION}")
+    parser.add_argument("--env", choices=("true", "false"), default="false", help="enable legacy environment/.env configuration")
     parser.add_argument("--init", nargs=2, metavar=("NAME", "PROMPT"))
     parser.add_argument("--attached", action="append", default=[], metavar="PATH")
     parser.add_argument("--workspace", metavar="PATH", help="folder where this session's tools may work")
@@ -1509,6 +1574,10 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--check-updates", action="store_true", help="check GitHub for a newer release")
     parser.add_argument("--update", action="store_true", help="install the latest released version")
     command = parser.parse_args(args)
+    os.environ["HALLEN_USE_ENV"] = command.env
+    if command.mode == "run":
+        HallenApp().run()
+        return
     if command.setup:
         data_root, config_root = setup_storage()
         print(f"Hallen data: {data_root}")
@@ -1537,6 +1606,9 @@ def main(argv: list[str] | None = None) -> None:
         print(result.stdout or result.stderr)
         return
     if command.init is None:
+        if not any((command.attached, command.workspace, command.benchmark)):
+            HallenApp().run()
+            return
         parser.error("--init NAME PROMPT is required outside the TUI")
 
     name, prompt = command.init

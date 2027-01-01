@@ -6,6 +6,8 @@ import os
 import httpx
 from typing import Any
 
+from f003mm.utilities.settings import configured_value
+
 
 httpsClient = httpx.AsyncClient(timeout=20.0)
 
@@ -31,7 +33,7 @@ async def callTavily(query: str) -> dict[str, Any]:
             "error": "Query is required",
         }
 
-    api_key = os.getenv("TAVILY_API_KEY")
+    api_key = configured_value("tavily_api_key", "TAVILY_API_KEY", secret=True)
     if not api_key:
         return {
             "status": "error",
@@ -82,7 +84,7 @@ async def callOpenAlex(query: str) -> dict[str, Any]:
         Dict with status, source, query, results, and optional error.
     """
     # OpenAlex is public; mailto is recommended for polite pool.
-    mailto = os.getenv("OPENALEX_MAILTO", "")
+    mailto = configured_value("openalex_mailto", "OPENALEX_MAILTO")
 
     if not query:
         return {

@@ -562,10 +562,33 @@ SettingsScreen {
     margin-top: 1;
     color: $ROSE_DEEP;
 }
+.settings-section {
+    height: 1;
+    margin-top: 1;
+    color: $ROSE;
+}
+.settings-field-label {
+    height: auto;
+    margin-top: 1;
+    color: $ROSE_DEEP;
+}
 #settings-provider, #settings-api-key, #settings-model, #settings-thinking {
     width: 1fr;
     height: 3;
     margin: 1 0 0 0;
+}
+#settings-github-repo, #settings-openalex-mailto {
+    width: 1fr;
+    height: 3;
+    margin: 1 0 0 0;
+    padding: 0 1;
+    background: $PANEL_ALT;
+    border: round #2a2026;
+    color: $PAPER;
+}
+#settings-github-repo:focus, #settings-openalex-mailto:focus {
+    background: #140f13;
+    border: round $ROSE;
 }
 .secret-field {
     width: 1fr;
