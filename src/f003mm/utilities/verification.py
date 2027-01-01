@@ -71,7 +71,7 @@ def step_problem(step: Any, tools: dict[str, Any]) -> str | None:
         if not step.goal or not step.goal.strip():
             return None
         if tool is None:
-            return None
+            return f"unknown tool: {step.tool}"
         values, problem = arguments(step, tool)
         if problem is not None:
             return problem
