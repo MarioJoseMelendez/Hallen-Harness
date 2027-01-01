@@ -27,6 +27,13 @@ def load_mode() -> str:
 def save_mode(mode: str) -> str:
     if mode not in {DEFAULT_MODE, TASKS_MODE}:
         raise ValueError("unknown execution mode")
+    try:
+        settings = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        settings = {}
+    if not isinstance(settings, dict):
+        settings = {}
+    settings["mode"] = mode
     CONFIG_ROOT.mkdir(parents=True, exist_ok=True)
-    SETTINGS_FILE.write_text(json.dumps({"mode": mode}, indent=2), encoding="utf-8")
+    SETTINGS_FILE.write_text(json.dumps(settings, indent=2, ensure_ascii=False), encoding="utf-8")
     return mode
