@@ -12,6 +12,7 @@ dependencies = [
   "openpyxl",
   "formualizer",
   "keyring",
+  "keyrings.alt; sys_platform == 'linux'",
   "platformdirs",
 ]
 
