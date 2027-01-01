@@ -508,7 +508,7 @@ class SettingsScreen(Screen):
             save_provider_api_key(str(provider), value)
             self.app.notify("API key saved", timeout=2)
         except (OSError, RuntimeError, ValueError) as exc:
-            self.app.notify(f"API key was not saved: {exc}", severity="error", timeout=4)
+            self.app.notify(f"API key could not be saved:\n{exc}", severity="error", timeout=4)
 
     @on(Button.Pressed, "#settings-api-key-eye")
     def _toggle_settings_api_key(self, event: Button.Pressed) -> None:
@@ -595,6 +595,8 @@ def thinking_options(provider_type: str, model: str) -> list[tuple[str, str]]:
 class FirstRunScreen(ModalScreen[dict | None]):
     """Required first-run provider/model setup before the menu is available."""
 
+    BINDINGS = [Binding("escape", "cancel", "Cancel")]
+
     def compose(self) -> ComposeResult:
         with Vertical(id="first-run-dialog"):
             yield Static(gradient_text("Welcome to Hallen", [theme.ROSE, theme.ROSE_SOFT, theme.PAPER], bold=True))
@@ -609,13 +611,13 @@ class FirstRunScreen(ModalScreen[dict | None]):
                     value="nvidia",
                     id="first-run-provider",
                 )
-            yield Static("API key (optional)", classes="field-label")
+            yield Static("API key", classes="field-label")
             with Horizontal(classes="secret-field"):
-                yield Input(placeholder="API key (optional)", password=True, id="first-run-key")
+                yield Input(placeholder="Enter API key", password=True, id="first-run-key")
                 yield Button("◉", id="first-run-key-eye", classes="secret-eye", tooltip="Show API key")
-            yield Static("Press enter to continue", classes="dialog-disclaimer")
+            yield Static("An API key is required to continue.", classes="dialog-disclaimer")
             yield Static("", id="first-run-error")
-            yield Static("↑↓ choose   enter continue", classes="dialog-foot")
+            yield Static("↑↓ choose   enter continue   esc cancel", classes="dialog-foot")
 
     def on_mount(self) -> None:
         self.query_one("#first-run-provider", Select).focus()
@@ -635,15 +637,20 @@ class FirstRunScreen(ModalScreen[dict | None]):
     def on_input_submitted(self, event: Input.Submitted) -> None:
         self._finish()
 
+    def action_cancel(self) -> None:
+        self.dismiss(None)
+
     def _finish(self) -> None:
         provider_id = str(self.query_one("#first-run-provider", Select).value)
-        api_key = self.query_one("#first-run-key", Input).value
-        if api_key:
-            try:
-                save_provider_api_key(provider_id, api_key)
-            except (OSError, RuntimeError, ValueError) as exc:
-                self._error(str(exc))
-                return
+        api_key = self.query_one("#first-run-key", Input).value.strip()
+        if not api_key:
+            self._error("API key is required to continue.")
+            return
+        try:
+            save_provider_api_key(provider_id, api_key)
+        except (OSError, RuntimeError, ValueError) as exc:
+            self._error(f"API key could not be saved:\n{exc}")
+            return
         self.dismiss({
             "onboarding_completed": True,
             "provider_id": provider_id,
