@@ -1,4 +1,4 @@
-"""Worlds loader: collect worldTools and worldSpecialists from every .world manifest."""
+"""Worlds loader for direct tools, specialist tools, and specialist agents."""
 
 from __future__ import annotations
 
@@ -30,16 +30,18 @@ def _import_from(folder: str, module_name: str, extra: str):
             sys.path.remove(p)
 
 
-def _load_manifests(root: Path) -> tuple[list[dict], list[dict]]:
+def _load_manifests(root: Path) -> tuple[list[dict], list[dict], dict[str, list[dict]]]:
     """Load the .world manifest at the root of each child folder of root.
 
     Each worldTool entry gains its resolved callable under "tool", imported
     from the worldTools/ folder. Each specialist entry gains its resolved
     agent under "rootAgent" (and its deps type under "depsType"), imported
-    from worldSpecialists/<name>/.
+    from worldSpecialists/<name>/. Its nested specialistTools are resolved
+    into the entry's "toolset" and are never added to the root worldTools.
     """
     worldTools: list[dict] = []
     worldSpecialists: list[dict] = []
+    specialistToolsets: dict[str, list[dict]] = {}
     src = str(root.parents[1])
     for manifest in sorted(root.glob("*/*.world")):
         world = tomllib.loads(manifest.read_text(encoding="utf-8"))
@@ -53,6 +55,13 @@ def _load_manifests(root: Path) -> tuple[list[dict], list[dict]]:
             entry = dict(specialist)
             module_name, variable = entry["handler"].split(":")
             folder = str(manifest.parent / "worldSpecialists" / entry["name"])
+            toolset: list[dict] = []
+            for raw_tool in entry.pop("specialistTools", []):
+                tool_entry = dict(raw_tool)
+                tool_module_name, function = tool_entry["handler"].split(":")
+                tool_module = _import_from(folder, tool_module_name, src)
+                tool_entry["tool"] = getattr(tool_module, function)
+                toolset.append(tool_entry)
             # Building the agent builds its model provider, which requires
             # a key to exist; a real key from the environment wins.
             os.environ.setdefault("GOOGLE_API_KEY", "test-key-for-import-only")
@@ -60,13 +69,16 @@ def _load_manifests(root: Path) -> tuple[list[dict], list[dict]]:
             entry["rootAgentFactory"] = getattr(module, "create_root_agent", None)
             entry["rootAgent"] = getattr(module, variable)
             entry["depsType"] = getattr(module, "BashDeps", None)
+            entry["toolset"] = toolset
+            specialistToolsets[entry["name"]] = toolset
             worldSpecialists.append(entry)
-    return worldTools, worldSpecialists
+    return worldTools, worldSpecialists, specialistToolsets
 
 
 SPECIALIST_USAGE: list[dict] = []
 SPECIALIST_TRACE: list[dict] = []
 SPECIALIST_HISTORY: dict[tuple[str, str], list] = {}
+SPECIALIST_TOOLSETS: dict[str, list[dict]] = {}
 _SESSION: ContextVar[str] = ContextVar("specialist_session", default="")
 
 
@@ -88,7 +100,8 @@ def _specialist_tool(entry: dict):
         factory = entry.get("rootAgentFactory")
         # A specialist client is session work, not process-global state.  Build
         # a fresh one for every call while the current async loop is active.
-        agent = factory() if factory is not None else entry["rootAgent"]
+        toolset = [item["tool"] for item in entry.get("toolset", [])]
+        agent = factory(tools=toolset) if factory is not None else entry["rootAgent"]
         key = (_SESSION.get(), entry["name"])
         history = SPECIALIST_HISTORY.get(key)
         workspace = os.environ.get("HALLEN_WORKSPACE") or os.getcwd()
@@ -139,7 +152,7 @@ def _specialist_model_settings() -> dict:
     return model_settings(os.environ.get("HALLEN_SPECIALIST_MODEL", os.environ.get("HALLEN_MODEL", "")))
 
 
-worldTools, worldSpecialists = _load_manifests(Path(__file__).parent)
+worldTools, worldSpecialists, SPECIALIST_TOOLSETS = _load_manifests(Path(__file__).parent)
 specialistTools = [_specialist_tool(s) for s in worldSpecialists]
 
 __all__ = [
@@ -149,6 +162,7 @@ __all__ = [
     "SPECIALIST_USAGE",
     "SPECIALIST_TRACE",
     "SPECIALIST_HISTORY",
+    "SPECIALIST_TOOLSETS",
     "setSpecialistSession",
     "resetSpecialists",
 ]

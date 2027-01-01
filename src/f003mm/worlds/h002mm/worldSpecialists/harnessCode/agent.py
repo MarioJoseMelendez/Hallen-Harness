@@ -7,7 +7,7 @@ import os
 from pydantic_ai import Agent
 
 from f003mm.utilities.models import model_from_environment
-from f003mm import tools
+from f003mm import tools as hallen_tools
 from tools.bashTools import BashDeps, runBash
 from tools.lineEditor import editLines
 
@@ -76,23 +76,25 @@ Rules:
 - Use the directory tools to navigate the selected workspace, the web tools for external information, and runBash/editLines for coding.
 """
 
-def create_root_agent() -> Agent:
+def create_root_agent(tools=None) -> Agent:
     """Create a fresh specialist client for the active session and event loop."""
+    if tools is None:
+        tools = [
+            runBash,
+            editLines,
+            hallen_tools.callTavily,
+            hallen_tools.callOpenAlex,
+            hallen_tools.callWikiData,
+            hallen_tools.listDirectory,
+            hallen_tools.enterDirectory,
+            hallen_tools.parentDirectory,
+            hallen_tools.currentDirectory,
+        ]
     return Agent(
         model_from_environment("HALLEN_SPECIALIST_MODEL"),
         name='rootAgent',
         instructions=INSTRUCTIONS,
-        tools=[
-            runBash,
-            editLines,
-            tools.callTavily,
-            tools.callOpenAlex,
-            tools.callWikiData,
-            tools.listDirectory,
-            tools.enterDirectory,
-            tools.parentDirectory,
-            tools.currentDirectory,
-        ],
+        tools=tools,
         deps_type=BashDeps,
     )
 

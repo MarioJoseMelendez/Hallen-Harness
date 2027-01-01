@@ -54,3 +54,57 @@ name = "harnessCode"
 handler = "agent:rootAgent"
 type = "execute"
 description = "Delegate one coding task to this specialist. Input: one self-contained task with the relevant paths/files and the expected outcome. It analyzes the codebase, edits existing files only with its line editor, runs commands and tests, and fixes failures until the tests pass. Returns: plain-text evidence — the changes made and the final test results; if it cannot make the tests pass, it returns what it tried and the failing output instead of saying it succeeded."
+
+[[worldSpecialists.specialistTools]]
+name = "runBash"
+handler = "tools.bashTools:runBash"
+type = "execute"
+description = "Run one bounded shell command in the specialist workspace and return stdout, stderr and return code."
+
+[[worldSpecialists.specialistTools]]
+name = "editLines"
+handler = "tools.lineEditor:editLines"
+type = "write"
+description = "Replace an inclusive range of lines in an existing workspace file."
+
+[[worldSpecialists.specialistTools]]
+name = "callTavily"
+handler = "f003mm.tools:callTavily"
+type = "network"
+description = "Search the web with Tavily when external evidence is needed."
+
+[[worldSpecialists.specialistTools]]
+name = "callOpenAlex"
+handler = "f003mm.tools:callOpenAlex"
+type = "network"
+description = "Search scholarly works with OpenAlex."
+
+[[worldSpecialists.specialistTools]]
+name = "callWikiData"
+handler = "f003mm.tools:callWikiData"
+type = "network"
+description = "Query Wikidata for structured facts."
+
+[[worldSpecialists.specialistTools]]
+name = "listDirectory"
+handler = "f003mm.tools.directoryTools:listDirectory"
+type = "read"
+description = "List entries in the selected specialist workspace directory."
+
+[[worldSpecialists.specialistTools]]
+name = "enterDirectory"
+handler = "f003mm.tools.directoryTools:enterDirectory"
+type = "read"
+description = "Resolve a directory inside the selected specialist workspace."
+
+[[worldSpecialists.specialistTools]]
+name = "parentDirectory"
+handler = "f003mm.tools.directoryTools:parentDirectory"
+type = "read"
+description = "Inspect the parent directory without leaving the workspace boundary."
+
+[[worldSpecialists.specialistTools]]
+name = "currentDirectory"
+handler = "f003mm.tools.directoryTools:currentDirectory"
+type = "read"
+description = "Return the current specialist workspace directory."
