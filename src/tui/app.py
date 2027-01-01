@@ -318,10 +318,8 @@ class MenuScreen(Screen):
         notice = self.query_one("#update-notice", Static)
         notice.update(Text.assemble(
             ("✦  ", f"bold {theme.ROSE_SOFT}"),
-            ("update available  ", theme.PAPER),
+            ("Update available  ", theme.PAPER),
             (f"{info.current} → {info.latest}", f"bold {theme.ROSE_SOFT}"),
-            ("  ·  ", theme.MUTED),
-            ("hallen --update", theme.ROSE),
         ))
         notice.display = True
 
