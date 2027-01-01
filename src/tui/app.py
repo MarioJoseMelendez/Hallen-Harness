@@ -1499,6 +1499,7 @@ def main(argv: list[str] | None = None) -> None:
         return
 
     parser = argparse.ArgumentParser(prog="hallen")
+    parser.add_argument("--version", action="version", version=f"Hallen {VERSION}")
     parser.add_argument("--init", nargs=2, metavar=("NAME", "PROMPT"))
     parser.add_argument("--attached", action="append", default=[], metavar="PATH")
     parser.add_argument("--workspace", metavar="PATH", help="folder where this session's tools may work")
