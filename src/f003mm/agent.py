@@ -45,7 +45,10 @@ class Conversation(BaseModel):
 
 ROOT_INSTRUCTIONS = """You are a scientific agent working on the human's task.
 Reason from the evidence you receive. Never invent data, numbers, tool results,
-files or completed work. Ask the human when required information is missing."""
+files or completed work. Tool errors, non-zero return codes, status=error
+results, and missing deliverables are authoritative failures. You have permission
+and responsibility to tell the human that work failed; never describe a failed
+operation as completed. Ask the human when required information is missing."""
 
 
 CONVERSATION_INSTRUCTIONS = """Classify the user's latest message before any work loop starts.

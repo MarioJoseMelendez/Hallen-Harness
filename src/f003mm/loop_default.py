@@ -18,7 +18,7 @@ from f003mm.loop import (
     _write_db,
 )
 from f003mm.utilities.idAssignment import addStep
-from f003mm.utilities.verification import failed_steps_were_retried, plan_problem
+from f003mm.utilities.verification import failure_report, failed_steps_were_retried, plan_problem
 from f003mm.worlds import setSpecialistSession
 
 
@@ -99,6 +99,9 @@ async def run_default(
     if not resolved:
         raise RuntimeError("plan loop reached maximum rounds")
     _write_db(session_id, steps)
+    failure = failure_report(steps)
+    if failure:
+        return failure
     return await _run(
         agent,
         _build_prompt(task, steps) + "\n\nAll planned tool work is complete. Answer the human's task using the evidence.",

@@ -21,6 +21,7 @@ from f003mm.utilities.models import SDK_TIMEOUT_SECONDS, TASKS_TIMEOUT_SECONDS, 
 from f003mm.utilities.workspace import resolve_inside
 from f003mm.utilities.verification import (
     arguments,
+    failure_report,
     failed_steps_were_retried,
     plan_problem,
     retry_wait,
@@ -92,7 +93,13 @@ def _build_prompt(task: str, steps: list[Step]) -> str:
         f"  arguments: {_dump(step.arguments)}\n  result: {_prompt_result(step.result)}"
         for step in reversed(latest_steps)
     ) or "(none)"
-    return f"Task:\n{task}\n\nEvidence:\n{steps_text}"
+    workspace = Path(os.environ.get("HALLEN_WORKSPACE") or Path.cwd()).resolve()
+    return (
+        f"Task:\n{task}\n\nSelected working workspace:\n{workspace}\n"
+        "The attached/ path is a virtual alias for the session's attached files.\n\n"
+        "Evidence:\n"
+        f"{steps_text}"
+    )
 
 
 async def _execute_step(step: Step) -> None:
@@ -646,6 +653,9 @@ async def run(agent, task: str, session_id: str, on_retry=None, on_context=None,
                 track(subtask, "failed", missing=missing)
 
     _write_db(session_id, steps)
+    failure = failure_report(steps)
+    if failure:
+        return failure
     prompt = _build_prompt(task, steps)
     prompt += (
         "\n\nDeterministic deliverables check:\n"

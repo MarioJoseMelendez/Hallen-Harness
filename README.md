@@ -1,4 +1,21 @@
-# Hallen Harness
+<div align="center">
+
+<img src="docs/assets/falen-logo.svg" alt="Hallen" width="96" />
+
+<h1>Hallen</h1>
+
+<p><strong>Make science for everyone</strong></p>
+
+<p>
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-FF80AA?style=flat-square&logo=python&logoColor=white" />
+  <img alt="PydanticAI 2.80" src="https://img.shields.io/badge/PydanticAI-2.80.0-E92063?style=flat-square" />
+  <img alt="Status production" src="https://img.shields.io/badge/status-production-0a0a0a?style=flat-square" />
+  <img alt="Repository private" src="https://img.shields.io/badge/repository-private-0a0a0a?style=flat-square" />
+</p>
+
+</div>
+
+---
 
 Hallen is a scientific agent and terminal UI. It gives one root agent a
 workspace-scoped set of tools, persistent sessions and an optional specialist
@@ -40,9 +57,16 @@ hallen --setup         # create data/config directories
 hallen --init NAME PROMPT
 ```
 
-Each session owns a workspace. Human-provided files are copied to its
-`attached/` folder, while tools write inside its `work/` folder. Conversation
-history and session metadata remain separate from tool outputs.
+Each session owns a conversation data root. Human-provided files stay in its
+session-owned `attached/` folder. By default tools write in the session root;
+when the user selects a custom folder, that folder becomes the tools root and
+`attached/` is exposed there as a virtual alias. Tools cannot navigate above
+the selected root, while normal work inside it remains unrestricted.
+
+On Windows, shell commands currently run synchronously with a 120-second
+timeout because asynchronous subprocess creation can hang in some supported
+console/Python combinations. This is tracked in the tool's `TODO`; Linux and
+macOS use the asynchronous path.
 
 ## Development
 

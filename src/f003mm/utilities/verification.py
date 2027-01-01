@@ -129,3 +129,39 @@ def failed_steps_were_retried(steps: list[Any]) -> bool:
         return True
     except Exception:
         return False
+
+
+def unresolved_failed_steps(steps: list[Any]) -> list[Any]:
+    """Return failed steps that have no later successful retry of the same call."""
+    unresolved: list[Any] = []
+    try:
+        for position, step in enumerate(steps):
+            if not isinstance(step.result, dict) or not step.result.get("error"):
+                continue
+            recovered = any(
+                later.tool == step.tool
+                and later.arguments == step.arguments
+                and (not isinstance(later.result, dict) or not later.result.get("error"))
+                for later in steps[position + 1 :]
+            )
+            if not recovered:
+                unresolved.append(step)
+    except Exception:
+        return list(steps)
+    return unresolved
+
+
+def failure_report(steps: list[Any]) -> str:
+    """Build a truthful final response when a tool failure remains unresolved."""
+    failures = unresolved_failed_steps(steps)
+    if not failures:
+        return ""
+    details = []
+    for step in failures:
+        result = step.result if isinstance(step.result, dict) else {}
+        details.append(f"- {step.tool}: {result.get('error', 'unknown tool failure')}")
+    return (
+        "I could not complete the requested work because a tool failed. "
+        "I have not confirmed that the requested files or changes exist.\n"
+        + "\n".join(details)
+    )

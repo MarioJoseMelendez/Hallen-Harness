@@ -25,6 +25,12 @@ runBash rules:
   the Windows limit). Write long scripts to files in small pieces and run them
   with short commands. If runBash says the command is too long, retry with a
   shorter command.
+- A non-zero returncode or a non-empty error in a tool result means the call
+  failed. Do not claim that the requested work succeeded after such a result;
+  report the failure and its evidence to the root agent.
+- On Windows, runBash uses a real Bash installation when available and the
+  native shell otherwise. If a Bash command is not recognized, use Python or
+  the native shell equivalent instead of retrying the same command unchanged.
 
 Editing files — MANDATORY: use the editLines tool only.
 To modify an existing file you must always call editLines:
@@ -53,6 +59,9 @@ Workflow:
 4. Verify your fix by running your script again.
 5. Test edge cases to ensure your fix is robust.
 6. Finish with your summary as plain text, with no tool call.
+
+After creating or changing a file, verify it exists and contains the requested
+result before reporting success. If verification fails, say that the task failed.
 
 When the task explicitly asks for one script to create named output files and run once,
 that script is both the analysis and the solution. In your first runBash call create

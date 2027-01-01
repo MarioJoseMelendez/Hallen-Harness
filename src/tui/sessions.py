@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import json
+import os
 import random
 import shutil
 import sqlite3
+import subprocess
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -30,8 +32,13 @@ class Session:
 
     @property
     def work_root(self) -> Path:
-        """The folder where tools operate; conversation stays in workspace."""
-        return self.workdir or self.workspace / "work"
+        """The selected folder where tools operate.
+
+        A missing value is the session root.  It must never recreate the old
+        ``session/work`` default after a legacy row or a manually constructed
+        Session is loaded.
+        """
+        return self.workdir or self.workspace
 
 
 def session_display_names(sessions: list[Session]) -> dict[str, str]:
@@ -73,28 +80,57 @@ def _ensure_attached_alias(session_dir: Path, workdir: Path) -> Path:
 
     alias = workdir / "attached"
     if alias.exists() or alias.is_symlink():
-        if alias.resolve() == attached.resolve():
-            return attached
+        try:
+            if alias.resolve() == attached.resolve():
+                return attached
+        except FileNotFoundError:
+            pass
         if alias.is_dir() and not alias.is_symlink():
             # Migrate the physical folder created by the previous implementation.
             _merge_directory(alias, attached)
             shutil.rmtree(alias)
+        elif alias.is_symlink() or alias.is_file():
+            alias.unlink()
+    try:
+        alias.symlink_to(attached, target_is_directory=True)
+    except OSError:
+        linked = False
+        if os.name == "nt":
+            result = subprocess.run(
+                ["cmd", "/c", "mklink", "/J", str(alias), str(attached)],
+                capture_output=True,
+                text=True,
+            )
+            linked = result.returncode == 0
+        if not linked:
+            # A synchronized directory keeps the same virtual layout when the
+            # OS refuses symlinks/junctions (common on locked-down Windows).
+            alias.mkdir(parents=True, exist_ok=True)
+            shutil.copytree(attached, alias, dirs_exist_ok=True)
     return attached
 
 
 def _merge_into_work(session_dir: Path) -> Path:
-    """Move legacy work files below session/work without touching conversation.db."""
-    workdir = session_dir / "work"
-    workdir.mkdir(parents=True, exist_ok=True)
-    for child in list(session_dir.iterdir()):
-        if child.name in {"conversation.db", "work", "attached"}:
-            continue
-        destination = workdir / child.name
-        if destination.exists():
-            continue
-        shutil.move(str(child), str(destination))
-    _ensure_attached_alias(session_dir, workdir)
-    return workdir
+    """Flatten the legacy session/work folder into the session root."""
+    legacy_work = session_dir / "work"
+    if legacy_work.is_dir():
+        for child in list(legacy_work.iterdir()):
+            if child.name == "attached":
+                continue
+            destination = session_dir / child.name
+            if destination.exists():
+                if child.is_dir() and destination.is_dir():
+                    _merge_directory(child, destination)
+                    child.rmdir()
+                continue
+            shutil.move(str(child), str(destination))
+        alias = legacy_work / "attached"
+        if alias.is_symlink() or alias.is_file():
+            alias.unlink()
+        if legacy_work.exists() and not any(legacy_work.iterdir()):
+            legacy_work.rmdir()
+    _ensure_attached_alias(session_dir, session_dir)
+    return session_dir
 
 
 def _connection() -> sqlite3.Connection:
@@ -109,12 +145,12 @@ def _connection() -> sqlite3.Connection:
     columns = {row[1] for row in connection.execute("PRAGMA table_info(sessions)")}
     if "workdir" not in columns:
         connection.execute("ALTER TABLE sessions ADD COLUMN workdir TEXT")
-    legacy_rows = connection.execute(
-        "SELECT workspace FROM sessions WHERE workdir IS NULL OR workdir = '' OR workdir = workspace"
-    ).fetchall()
+    legacy_rows = connection.execute("SELECT workspace, workdir FROM sessions").fetchall()
     for row in legacy_rows:
         session_dir = Path(row[0])
-        if session_dir.is_dir():
+        stored_workdir = Path(row[1]) if row[1] else None
+        old_workdir = stored_workdir is None or stored_workdir == session_dir or stored_workdir == session_dir / "work"
+        if session_dir.is_dir() and old_workdir:
             workdir = _merge_into_work(session_dir)
             connection.execute(
                 "UPDATE sessions SET workdir = ? WHERE workspace = ?",
@@ -163,7 +199,8 @@ def _migrate_legacy() -> None:
 
 def _build(row: sqlite3.Row) -> Session:
     workspace = Path(row["workspace"])
-    workdir = Path(row["workdir"] or workspace / "work")
+    stored_workdir = Path(row["workdir"]) if row["workdir"] else workspace
+    workdir = workspace if stored_workdir == workspace / "work" else stored_workdir
     attached = _ensure_attached_alias(workspace, workdir)
     return Session(
         row["id"],
@@ -202,7 +239,7 @@ def create_session(
                 break
         workspace = root / session_id
         workspace.mkdir(parents=True)
-        work_root = requested_workdir or workspace / "work"
+        work_root = requested_workdir or workspace
         work_root.mkdir(parents=True, exist_ok=True)
         attached = _ensure_attached_alias(workspace, work_root)
         timestamp = _now()
