@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 import time
+import tomllib
 from dataclasses import dataclass
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
@@ -31,7 +32,23 @@ class UpdateInfo:
     url: str
 
 
+def _local_project_version() -> str:
+    for parent in Path(__file__).resolve().parents:
+        project_file = parent / "pyproject.toml"
+        try:
+            with project_file.open("rb") as file:
+                value = tomllib.load(file).get("project", {}).get("version")
+            if value:
+                return str(value)
+        except (FileNotFoundError, OSError, tomllib.TOMLDecodeError, AttributeError):
+            continue
+    return ""
+
+
 def installed_version() -> str:
+    local_version = _local_project_version()
+    if local_version:
+        return local_version
     try:
         return version(PACKAGE_NAME)
     except PackageNotFoundError:

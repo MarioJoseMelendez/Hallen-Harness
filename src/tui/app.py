@@ -9,8 +9,6 @@ import os
 import platform
 import sys
 import time
-import tomllib
-from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
 from rich.text import Text
@@ -58,12 +56,9 @@ from f003mm.utilities.providers import (
 )
 from f003mm.utilities.paths import setup_storage
 from f003mm.utilities.settings import load_settings, onboarding_complete, save_settings
-from f003mm.utilities.updates import UpdateInfo, check_for_update
+from f003mm.utilities.updates import UpdateInfo, check_for_update, installed_version
 
-try:
-    VERSION = version("f003mm")
-except PackageNotFoundError:
-    VERSION = "0.1.0"
+VERSION = installed_version()
 
 NEW_PROVIDER_ID = "__new_provider__"
 
